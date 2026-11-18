@@ -1,7 +1,7 @@
 #include "tick_controller.h"
+#include "task_manager.h"
 #include "constants.h"
 #include "time.h"
-
 
 
 #include <cpu_frequency.h>
@@ -55,7 +55,7 @@ void TickController_OnTick(){
 
     // this will also trigger the task manager for us as well
     // but it is not created yet it needs to be implemented
-
+    RTOS_RequestContextSwitch();
 }
 
 

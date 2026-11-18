@@ -16,6 +16,15 @@
 
 .extern SysTick_Handler
 
+.global SVC_Handler
+.global PendSV_Handler
+
+.type SVC_Handler, %function
+.type PendSV_Handler, %function
+
+.extern current_task
+.extern TaskManager_update
+.extern rtos_running
 
 .section .isr_vector, "a", %progbits
 .align 2
@@ -90,9 +99,63 @@ call_main:
 hang:
     b hang
 
-/* -------------------------------------------------
- * Default exception/interrupt handler
- * ------------------------------------------------- */
+
+SVC_Handler:
+    LDR     R0, =current_task
+    LDR     R0, [R0]
+    CBZ     R0, SVC_Error
+
+    LDR     R0, [R0, #8]
+
+    LDMIA   R0!, {R4-R11}
+    MSR     PSP, R0
+
+    MOVS    R0, #2
+    MSR     CONTROL, R0
+    ISB
+
+    LDR     R1, =rtos_running
+    MOVS    R2, #1
+    STRB    R2, [R1]
+
+    LDR     LR, =0xFFFFFFFD
+    BX      LR
+
+
+SVC_Error:
+    B       SVC_Error
+
+
+PendSV_Handler:
+    MRS     R0, PSP
+
+    LDR     R3, =current_task
+    LDR     R2, [R3]
+
+    CBZ     R2, PendSV_Error
+
+    STMDB   R0!, {R4-R11}
+    STR     R0, [R2, #8]
+
+    PUSH    {R3, LR}
+    BL      TaskManager_update
+    POP     {R3, LR}
+
+    LDR     R3, =current_task
+    LDR     R2, [R3]
+    CBZ     R2, PendSV_Error
+
+    LDR     R0, [R2, #8]
+
+    LDMIA   R0!, {R4-R11}
+    MSR     PSP, R0
+
+    BX      LR
+
+PendSV_Error:
+    B       PendSV_Error
+
+
 .section .text.Default_Handler, "ax", %progbits
 .align 2
 
@@ -100,7 +163,7 @@ hang:
 Default_Handler:
     b Default_Handler
 
-/* Weak aliases: handlers can later be replaced */
+
 .weak NMI_Handler
 .thumb_set NMI_Handler, Default_Handler
 
@@ -116,14 +179,8 @@ Default_Handler:
 .weak UsageFault_Handler
 .thumb_set UsageFault_Handler, Default_Handler
 
-.weak SVC_Handler
-.thumb_set SVC_Handler, Default_Handler
-
 .weak DebugMon_Handler
 .thumb_set DebugMon_Handler, Default_Handler
-
-.weak PendSV_Handler
-.thumb_set PendSV_Handler, Default_Handler
 
 .weak SysTick_Handler
 .thumb_set SysTick_Handler, Default_Handler

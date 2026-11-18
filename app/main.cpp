@@ -6,7 +6,7 @@
 
 
 #include <tick_controller.h>
-
+#include "task_manager.h"
 
 #include <stdio.h>
 #include <stdint.h>
@@ -22,24 +22,60 @@
 UART_Handle uart2;
 
 
-void init(void){
 
+#define TASK_STACK_SIZE 256U
 
+uint32_t task1_stack[TASK_STACK_SIZE];
+uint32_t task2_stack[TASK_STACK_SIZE];
+
+void Task1(void *argument)
+{
+    while (1)
+    {
+        UART_Println(&uart2, "1");
+        //RTOS_RequestContextSwitch();
+    }
+}
+
+void Task2(void *argument)
+{
+    while (1)
+    {
+        UART_Println(&uart2, "2");
+        //RTOS_RequestContextSwitch();
+    }
+}
+
+void init(void)
+{
     UART_Init(&uart2,
-            USART2,
-            115200,
-            CPU_Frequency_GetAPB1(),
-            GPIOA, 2,     
-            GPIOA, 3,    
-            7);           
+              USART2,
+              115200,
+              CPU_Frequency_GetAPB1(),
+              GPIOA, 2,
+              GPIOA, 3,
+              7);
 
     UART_Println(&uart2, "STM32 UART ready!");
-    UART_Println(&uart2, "");    
-
-
 
     GPIO_Init(GPIOA, 5, GPIO_MODE_OUTPUT, GPIO_LOW);
+
+    TaskManager_Init();
+    RTOS_Init();
+
+    UART_PrintInt(&uart2, task_count);
+    UART_Println(&uart2, "");
+    RTOS_RegisterTask(task1_stack, TASK_STACK_SIZE, Task1, NULL);
+    UART_PrintInt(&uart2, task_count);
+    UART_Println(&uart2, "");
+    RTOS_RegisterTask(task2_stack, TASK_STACK_SIZE, Task2, NULL);
+    UART_PrintInt(&uart2, task_count);
+    UART_Println(&uart2, "");
+
+    RTOS_Start();
 }
+
+
 
 void loop(void)
 {
