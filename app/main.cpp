@@ -27,6 +27,7 @@ UART_Handle uart2;
 
 uint32_t task1_stack[TASK_STACK_SIZE];
 uint32_t task2_stack[TASK_STACK_SIZE];
+uint32_t task3_stack[TASK_STACK_SIZE];
 
 void Task1(void *argument)
 {
@@ -43,6 +44,15 @@ void Task2(void *argument)
     {
         UART_Println(&uart2, "2");
         //RTOS_RequestContextSwitch();
+    }
+}
+
+void Task3(void *argument)
+{
+    while (1)
+    {
+        TickController_delay_us(1000000);
+        GPIO_Toggle(GPIOA, 5);
     }
 }
 
@@ -63,14 +73,11 @@ void init(void)
     TaskManager_Init();
     RTOS_Init();
 
-    UART_PrintInt(&uart2, task_count);
-    UART_Println(&uart2, "");
+
     RTOS_RegisterTask(task1_stack, TASK_STACK_SIZE, Task1, NULL);
-    UART_PrintInt(&uart2, task_count);
-    UART_Println(&uart2, "");
     RTOS_RegisterTask(task2_stack, TASK_STACK_SIZE, Task2, NULL);
-    UART_PrintInt(&uart2, task_count);
-    UART_Println(&uart2, "");
+    RTOS_RegisterTask(task3_stack, TASK_STACK_SIZE, Task3, NULL);
+
 
     RTOS_Start();
 }
